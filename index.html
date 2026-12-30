@@ -3,9 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1015">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Workout Tracker">
 <title>Workout tracker</title>
-<meta name="claude:search" content="A simple workout tracker. Log an exercise with sets, reps and weight, then review your history by day. Also usable as a gym log or lifting journal.">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link id="manifest-link" rel="manifest">
+<link id="apple-icon" rel="apple-touch-icon">
 <style>
 :root{
   color-scheme:dark;
@@ -21,13 +25,25 @@ body{
   radial-gradient(ellipse at 12% 0%,rgba(199,243,107,.09),transparent 32rem),
   radial-gradient(ellipse at 100% 28%,rgba(70,112,132,.12),transparent 28rem),var(--bg);
   color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:env(safe-area-inset-bottom);
 }
 main{width:min(1120px,100%);margin:auto;padding:42px 28px 64px}
 h1,h2,p{margin-top:0}
 h1{font-size:clamp(2.2rem,5vw,3.35rem);line-height:1;letter-spacing:-.055em;font-weight:800;margin:0}
 h1:before{content:"TRAINING / LOG";display:block;color:var(--accent);font-size:.68rem;letter-spacing:.2em;font-weight:800;margin-bottom:14px}
 h2{font-size:1.05rem;letter-spacing:-.02em;font-weight:700;margin:0 0 16px;padding:0;border:0}
-.page-subtitle{color:var(--muted);font-size:.96rem;margin:12px 0 0}.page-head{padding:4px 0 0}
+.page-subtitle{color:var(--muted);font-size:.96rem;margin:12px 0 0}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding:4px 0 0}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.pill-btn{
+  background:var(--surface-2);border:1px solid var(--line);color:var(--ink);
+  padding:9px 14px;border-radius:10px;font:inherit;font-size:.82rem;font-weight:650;
+  cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.18s ease;
+}
+.pill-btn:hover{border-color:var(--accent);color:var(--accent)}
+.pill-btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pill-btn.primary:hover{filter:brightness(1.06);color:var(--accent-ink)}
 main>nav{display:flex;gap:7px;margin:28px 0 24px;padding:6px;width:max-content;max-width:100%;background:rgba(19,27,35,.88);border:1px solid var(--line);border-radius:12px}
 nav a{color:var(--muted);text-decoration:none;font-weight:650;font-size:.9rem;padding:9px 17px;border:0;border-radius:8px;transition:.2s ease}
 nav a:hover{color:var(--ink);background:var(--surface-3)}
@@ -45,7 +61,6 @@ select,input{
 select:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(199,243,107,.12)}
 input::placeholder{color:#64727e}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#prev{display:block;color:var(--muted);font-size:.78rem;min-height:18px;margin:0 0 15px}
 #more,#less{background:#1c2933;border:1px solid #344450;color:#c8d2d9;padding:9px 12px;margin:2px 6px 12px 0;font-size:.8rem;border-radius:8px;cursor:pointer}
 #more:hover,#less:hover{border-color:#758895;color:var(--ink)}
 #setlist{margin:0 0 10px}
@@ -70,21 +85,21 @@ small{color:var(--muted);display:block}
 #strength h2,#ranks h2{font-size:1.2rem;margin-bottom:6px}
 #strength label{max-width:340px}
 #trend{color:var(--accent);font-weight:650;margin:18px 0}
-#chart{display:block;max-width:720px;min-height:170px;background:#0e161e;border:1px solid var(--line);border-radius:14px;padding:10px;margin:18px 0}
 #daily{max-width:720px}
 #daily li{color:var(--muted);font-size:.85rem}
 #daily li strong{color:var(--ink)}
-#best{color:var(--accent);font-weight:700;margin-bottom:18px}
-
 #ranklist li,#daily li{display:block}
 #ranklist h3{margin:18px 0 0;color:var(--accent);font-size:.8rem;text-transform:uppercase;letter-spacing:.1em}
 #exbox{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:8px 12px}
 #exbox label{display:inline-flex;align-items:center;gap:6px;margin:4px 16px 4px 0;font-size:.9rem}
 #exbox input{width:auto;margin:0}
-[hidden]{display:none!important}
-@media(max-width:860px){
-  .ranks-grid{grid-template-columns:1fr}
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  background:var(--surface-3);border:1px solid var(--accent);color:var(--ink);
+  padding:10px 18px;border-radius:999px;font-size:.84rem;font-weight:600;
+  box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:99;transition:opacity .25s;
 }
+[hidden]{display:none!important}
 @media(max-width:760px){
   main{padding:30px 16px 48px}
   #home{grid-template-columns:1fr;gap:16px}
@@ -100,7 +115,20 @@ small{color:var(--muted);display:block}
 </head>
 <body>
 <main>
-<header class="page-head"><h1>Workout tracker</h1><p class="page-subtitle">Build consistency. Track progress. Get stronger.</p></header>
+<header class="page-head">
+  <div>
+    <h1>Workout tracker</h1>
+    <p class="page-subtitle">Build consistency. Track progress. Get stronger.</p>
+  </div>
+  <div class="top-actions">
+    <button type="button" class="pill-btn primary" id="install-btn" hidden>Install App</button>
+    <button type="button" class="pill-btn" id="share-btn">Share Summary</button>
+    <button type="button" class="pill-btn" id="export-btn">Backup</button>
+    <button type="button" class="pill-btn" id="import-btn">Import Logs</button>
+    <input type="file" id="import-file" accept=".json,.csv,.txt,application/json,text/csv,text/plain" hidden>
+  </div>
+</header>
+
 <nav><a href="#home" id="nav-home">Home</a><a href="#ranks" id="nav-ranks">PRs</a><a href="#strength" id="nav-strength">Progress</a></nav>
 
 <div id="home">
@@ -115,14 +143,13 @@ small{color:var(--muted);display:block}
 <button type="button" id="more">Add set</button><button type="button" id="less">Remove last set</button>
 <ul id="setlist"></ul>
 <button class="add" id="add" disabled>Save exercise</button>
-<small id="status" role="status">Loading your workouts…</small>
+<small id="status" role="status">Initializing offline database…</small>
 </form>
 <div id="log"></div>
 </div>
 
 <div id="strength" hidden>
 <h2>Progressive overload</h2>
-<button type="button" id="demo" class="del">Show sample data</button>
 <p id="overall" style="font-size:1.1rem;font-weight:700;margin:16px 0 4px"></p>
 <label>Muscle<select id="ms"><option value="">All</option><option>Chest</option><option>Back</option><option>Legs</option><option>Shoulders</option><option>Arms</option><option>Core</option></select></label>
 <fieldset id="exbox" hidden><legend>Workouts (select one or more)</legend></fieldset>
@@ -137,18 +164,274 @@ small{color:var(--muted);display:block}
 </div>
 
 <div id="ranks" hidden>
-<h2>Personal records</h2>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+  <h2 style="margin:0">Personal records</h2>
+  <button type="button" class="pill-btn" id="share-prs-btn">Share PRs</button>
+</div>
 <div id="ranklist"></div>
 <small>PR = your heaviest set for an exercise. More reps wins a tie.</small>
 </div>
 </main>
+<div id="toast" class="toast" hidden></div>
+
 <script>
-const $=id=>document.getElementById(id), KEY="workouts";
-let items=[], col=null, activeGroup=null;
+const $=id=>document.getElementById(id), KEY="workouts", DB_NAME="WorkoutTrackerDB", STORE_NAME="logs";
+let items=[], dbHandle=null, isPersistent=false;
 const el=(t,text)=>{const e=document.createElement(t);if(text!==undefined)e.textContent=text;return e};
+
+function toast(msg){
+  const t=$("toast");t.textContent=msg;t.hidden=false;
+  clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2800);
+}
+
+const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0b1015"/><rect x="96" y="226" width="320" height="60" rx="16" fill="#c7f36b"/><rect x="128" y="156" width="44" height="200" rx="14" fill="#c7f36b"/><rect x="340" y="156" width="44" height="200" rx="14" fill="#c7f36b"/><rect x="76" y="186" width="36" height="140" rx="12" fill="#9de0b1"/><rect x="400" y="186" width="36" height="140" rx="12" fill="#9de0b1"/></svg>`;
+const iconUrl = "data:image/svg+xml;base64," + btoa(ICON_SVG);
+$("apple-icon").href = iconUrl;
+
+const manifest = {
+  name: "Workout Tracker",
+  short_name: "Workouts",
+  description: "Offline-first gym log, PR tracker, and progressive overload analyzer.",
+  start_url: "./",
+  display: "standalone",
+  background_color: "#0b1015",
+  theme_color: "#0b1015",
+  icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
+};
+$("manifest-link").href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type: "application/manifest+json"}));
+
+let deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  $("install-btn").hidden = false;
+});
+$("install-btn").onclick = async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === "accepted") $("install-btn").hidden = true;
+  deferredPrompt = null;
+};
+
+function openIDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error("No IndexedDB"));
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function idbGet(db, key) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readonly");
+    const req = tx.objectStore(STORE_NAME).get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function idbSet(db, key, val) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).put(val, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function updateStatus() {
+  const engine = dbHandle ? "IndexedDB" : "LocalStorage";
+  const badge = isPersistent ? " · Protected" : "";
+  $("status").textContent = `Offline DB ready (${engine}${badge}) · ${items.length} entries`;
+}
+
+async function persistData() {
+  try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {}
+  if (dbHandle) {
+    try { await idbSet(dbHandle, KEY, items); } catch (e) {
+      $("status").textContent = "Database write warning — export a backup.";
+      return;
+    }
+  }
+  updateStatus();
+}
+
+async function initStorage() {
+  if (navigator.storage && navigator.storage.persist) {
+    try { isPersistent = await navigator.storage.persist(); } catch (e) {}
+  }
+  let lsItems = [];
+  try { lsItems = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+
+  try {
+    dbHandle = await openIDB();
+    const idbItems = await idbGet(dbHandle, KEY);
+    if (Array.isArray(idbItems) && idbItems.length) {
+      items = idbItems;
+    } else if (Array.isArray(lsItems) && lsItems.length) {
+      items = lsItems;
+      await idbSet(dbHandle, KEY, items);
+    } else {
+      items = [];
+    }
+  } catch (e) {
+    dbHandle = null;
+    items = Array.isArray(lsItems) ? lsItems : [];
+  }
+  $("add").disabled = false;
+  updateStatus();
+  render();
+}
+
+$("export-btn").onclick = () => {
+  const payload = {
+    app: "WorkoutTracker",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    workouts: items
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `workouts-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  toast(`Backup saved (${items.length} workouts)`);
+};
+
+$("import-btn").onclick = () => $("import-file").click();
+
+function normalizeWorkouts(arr) {
+  const cleaned = [];
+  for (let i = 0; i < arr.length; i++) {
+    const w = arr[i];
+    if (!w || typeof w.ex !== "string" || !w.ex.trim()) continue;
+    const t = Number(w.t) || Date.now();
+    const list = Array.isArray(w.list) && w.list.length
+      ? w.list.map(s => ({ reps: Math.max(1, Number(s.reps) || 1), kg: Math.max(0, Number(s.kg) || 0) }))
+      : [{ reps: Math.max(1, Number(w.reps) || 1), kg: Math.max(0, Number(w.kg) || 0) }];
+    cleaned.push({
+      id: String(w.id || ("w" + t + "_" + i)),
+      ex: w.ex.trim().slice(0, 60),
+      group: typeof w.group === "string" ? w.group : (groupOf(w) || "Other"),
+      list,
+      t
+    });
+  }
+  return cleaned;
+}
+
+function parseImportedLogs(text) {
+  const trimmed = text.trim();
+  if (!trimmed) throw new Error("Empty file.");
+  try {
+    const raw = JSON.parse(trimmed);
+    const arr = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.workouts) ? raw.workouts : null);
+    if (arr) return normalizeWorkouts(arr);
+  } catch (e) {}
+
+  // Fallback for CSV/text logs: Exercise,Reps,Weight,Date(optional),Group(optional)
+  const lines = trimmed.split(/\r?\n/).filter(Boolean);
+  const rows = [];
+  lines.forEach((line, idx) => {
+    const cols = line.split(/[,\t]/).map(s => s.trim());
+    if (idx === 0 && /exercise/i.test(cols[0] || "")) return;
+    const ex = cols[0];
+    const reps = Number(cols[1]);
+    const kg = Number(cols[2] ?? 0);
+    if (!ex || !Number.isFinite(reps) || reps <= 0) return;
+    const parsedDate = cols[3] ? Date.parse(cols[3]) : NaN;
+    const t = Number.isFinite(parsedDate) ? parsedDate : Date.now();
+    const group = cols[4] || groupOf({ ex }) || "Other";
+    rows.push({ id: "imp_" + t + "_" + idx, ex, group, list: [{ reps, kg: Number.isFinite(kg) ? Math.max(0, kg) : 0 }], t });
+  });
+  return rows;
+}
+
+$("import-file").onchange = async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const imported = parseImportedLogs(text);
+    if (!imported.length) return toast("No valid workout logs found in file.");
+
+    if (!items.length) {
+      items = imported;
+    } else {
+      const merge = confirm(
+        `Found ${imported.length} workout logs.\n\n` +
+        `• OK = Merge with your current ${items.length} logs (recommended)\n` +
+        `• Cancel = Replace your current logs`
+      );
+      if (merge) {
+        const byId = new Map(items.map(w => [w.id, w]));
+        imported.forEach(w => byId.set(w.id, w));
+        items = [...byId.values()];
+      } else {
+        if (!confirm("Overwrite all current workout logs?")) return;
+        items = imported;
+      }
+    }
+    await persistData();
+    render();
+    toast(`Imported! Total: ${items.length} logs`);
+  } catch (err) {
+    toast("Could not import logs. Use JSON or CSV/TXT.");
+  }
+};
+
+async function shareText(title, text) {
+  const shareData = { title, text };
+  if (location.protocol.startsWith("http")) shareData.url = location.href;
+  try {
+    if (navigator.share) {
+      await navigator.share(shareData);
+      toast("Shared!");
+    } else {
+      await navigator.clipboard.writeText(text + (shareData.url ? `\n${shareData.url}` : ""));
+      toast("Copied summary to clipboard!");
+    }
+  } catch (err) {
+    if (err.name !== "AbortError") toast("Could not share.");
+  }
+}
+
+$("share-btn").onclick = () => {
+  if (!items.length) return shareText("Workout Tracker", "Check out my offline Workout Tracker app!");
+  const sorted = [...items].sort((a,b) => b.t - a.t);
+  const latestDay = fmt(sorted[0].t);
+  const dayItems = sorted.filter(w => fmt(w.t) === latestDay);
+  const lines = dayItems.map(w => {
+    const sets = (w.list || [w]).map(s => `${s.kg}kg×${s.reps}`).join(", ");
+    return `• ${w.ex}: ${sets}`;
+  });
+  shareText(`Workout Log (${latestDay})`, `🏋️ Workout Log — ${latestDay}\n${lines.join("\n")}`);
+};
+
+$("share-prs-btn").onclick = () => {
+  const prs = new Map();
+  [...items].sort((a,b)=>a.t-b.t).forEach(w=>(w.list||[w]).forEach(s=>{
+    const o=prs.get(w.ex);
+    if(!o||better(s,o))prs.set(w.ex,{kg:s.kg,reps:s.reps});
+  }));
+  if (!prs.size) return toast("Log a workout first to share PRs.");
+  const lines = [...prs].map(([ex, p]) => `🏆 ${ex}: ${p.kg} kg × ${p.reps} reps`);
+  shareText("My Gym PRs", `💪 My Personal Records:\n${lines.join("\n")}`);
+};
 
 const groupOf=w=>w.group||Object.keys(LIST).find(k=>LIST[k].includes(w.ex));
 const e1=s=>Math.round(s.kg*(1+s.reps/30)*10)/10;
+const better=(a,b)=>a.kg>b.kg||(a.kg===b.kg&&a.reps>b.reps);
+const topSet=list=>list.reduce((a,b)=>better(b,a)?b:a);
+const fmt=t=>{const d=new Date(t);return `${String(d.getDate()).padStart(2,"0")} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[d.getMonth()]}, ${d.getFullYear()}`};
+
 function ranks(){
   const box=$("ranklist");box.textContent="";
   const prs=new Map();
@@ -173,20 +456,9 @@ function route(){
   ["home","ranks","strength"].forEach(p=>{$(p).hidden=p!==page;$("nav-"+p).toggleAttribute("aria-current",false);if(p===page)$("nav-"+p).setAttribute("aria-current","page")});
 }
 window.addEventListener("hashchange",route);route();
-const fmt=t=>{const d=new Date(t);return `${String(d.getDate()).padStart(2,"0")} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[d.getMonth()]}, ${d.getFullYear()}`};
-let demo=null;
-function sample(){
-  // weekly [kg, reps] of the first set; later sets drop one rep
-  const plan={"Bench press":["Chest",[[40,8],[40,9],[40,10],[40,12],[42.5,8],[42.5,9],[42.5,11],[42.5,12]]],
-    "Lat pulldown":["Back",[[50,8],[50,10],[50,11],[50,12],[52.5,8],[52.5,10],[52.5,9],[52.5,11]]],
-    "Squat":["Legs",[[60,8],[60,9],[65,8],[65,9],[65,9],[65,9],[65,9],[65,9]]],
-    "Pull-up":["Back",[[0,4],[0,5],[0,5],[0,6],[0,7],[0,7],[0,8],[0,9]]]};
-  return Object.entries(plan).flatMap(([ex,[group,weeks]])=>weeks.map(([kg,reps],i)=>({ex,group,
-    t:Date.now()-(weeks.length-i)*7*864e5,list:[{kg,reps},{kg,reps:reps-1},{kg,reps:reps-1}]})));
-}
-$("demo").onclick=()=>{demo=demo?null:sample();$("demo").textContent=demo?"Hide sample data":"Show sample data";chart()};
+
 const COLORS={Chest:"#ff6b81",Back:"#4cc9f0",Legs:"#c7f36b",Shoulders:"#ffb347",Arms:"#c59bff",Core:"#f4e285"};
-const off=new Set(); // workouts unticked in the second slicer
+const off=new Set();
 function overall(data){
   const sets=w=>w.list||Array(+w.sets).fill(w),day=t=>new Date(t).setHours(12,0,0,0),ex={},series={};
   [...data].sort((a,b)=>a.t-b.t).forEach(w=>{
@@ -211,7 +483,6 @@ function overall(data){
   sel.onchange=chart;svg.innerHTML="";note.textContent="";$("legend").textContent="";
   const sign=n=>`${n>0?"+":""}${n.toFixed(1)}%`;
   $("overall").textContent=names.length?`Overall strength change: ${sign(names.reduce((n,g)=>n+series[g][series[g].length-1].v,0)/names.length)} since you started.`:"";
-  // All muscles: one line per muscle. One muscle: one line per exercise.
   const palette=["#4cc9f0","#c7f36b","#ff6b81","#ffb347","#c59bff","#f4e285"];
   const lines=pick?Object.entries(ex).filter(([,e])=>e.g===pick).map(([name,e],i)=>({name,color:palette[i%palette.length],pts:[...e.pct].map(([t,v])=>({t,v}))})).filter(l=>!off.has(l.name))
     :names.map(g=>({name:g,color:COLORS[g],pts:series[g]}));
@@ -236,19 +507,18 @@ function overall(data){
     lines.forEach(l=>{const b=el("span",`● ${l.name} ${sign(l.pts[l.pts.length-1].v)}`);b.style.cssText=`color:${l.color};margin-right:14px;display:inline-block`;$("legend").append(b)});
   }
 }
+
 function chart(){
-  const sel=$("sx"),was=sel.value,data=demo||items,names=[...new Set(data.map(w=>w.ex))].sort();
+  const sel=$("sx"),was=sel.value,data=items,names=[...new Set(data.map(w=>w.ex))].sort();
   sel.textContent="";names.forEach(n=>sel.append(el("option",n)));
   if(names.includes(was))sel.value=was;
   overall(data);sel.onchange=chart;$("daily").textContent="";$("next").textContent="";
   if(!names.length){$("trend").textContent="Log a workout to see your progress.";return}
   const rows=data.filter(w=>w.ex===sel.value).sort((a,b)=>a.t-b.t),days=new Map();
   rows.forEach(w=>{const d=fmt(w.t);days.set(d,[...(days.get(d)||[]),...(w.list||Array(+w.sets).fill(w))])});
-  const body=rows.every(w=>(w.list||[w]).every(s=>!+s.kg)),unit=body?"reps":"kg";
+  const body=rows.every(w=>(w.list||[w]).every(s=>!+s.kg));
   const p=[...days].map(([d,sets])=>({d,sets,top:topSet(sets),
-    s:body?Math.max(...sets.map(x=>+x.reps)):Math.max(...sets.map(e1)),
     vol:sets.reduce((n,x)=>n+x.reps*(body?1:x.kg),0)}));
-  // Judged on logged load, reps and sets only (no estimated 1RM).
   const verdict=(a,b)=>{
     if(!b)return"First session";
     const up="✅ Progressed",mixed="↔️ Mixed",kg=+a.top.kg,was=+b.top.kg;
@@ -269,9 +539,9 @@ function chart(){
     return li;
   }).reverse().forEach(li=>$("daily").append(li));
 }
+
 function render(){
-  chart();
-  ranks();
+  chart();ranks();
   const log=$("log");log.textContent="";
   const name=($("pick").value===OTHER?$("ex").value.trim():$("pick").value).toLowerCase();
   let shown=items.filter(w=>w.ex.toLowerCase()===name);
@@ -290,19 +560,12 @@ function render(){
     b.className="del";
     b.onclick=async()=>{
       if(b.textContent==="Delete"){b.textContent="Tap to confirm";return}
-      try{
-        if(col)await col.doc(w.id).delete();
-        items=items.filter(x=>x.id!==w.id);saveLocal();render();
-      }catch(e){$("status").textContent="Could not delete. Try again."}
+      items=items.filter(x=>x.id!==w.id);await persistData();render();
     };
     li.append(info,b);ul.append(li);
   });
 }
-function saveLocal(){if(!col)try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){$("status").textContent="This browser can’t save. Entries will be lost on close."}}
-function useLocal(){
-  try{items=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){items=[]}
-  $("status").textContent="Saved on this device only.";$("add").disabled=false;render();
-}
+
 const LIST={
   Chest:["Bench press","Incline dumbbell press","Chest fly","Push-up","Cable crossover"],
   Back:["Deadlift","Pull-up","Lat pulldown","Barbell row","Seated cable row"],
@@ -318,6 +581,7 @@ $("ex").oninput=render;
 function exercises(){fill($("pick"),[ALL,...LIST[$("group").value],OTHER]);custom()}
 fill($("group"),Object.keys(LIST));exercises();
 $("group").onchange=exercises;$("pick").onchange=custom;
+
 let pending=[];
 function showSets(){$("setlist").textContent="";pending.forEach((s,i)=>$("setlist").append(el("li",`Set ${i+1}: ${s.reps} reps at ${s.kg} kg`)))}
 $("more").onclick=()=>{
@@ -327,37 +591,20 @@ $("more").onclick=()=>{
   r.required=false;pending.push({reps:+r.value,kg:+k.value||0});showSets();
 };
 $("less").onclick=()=>{pending.pop();showSets()};
-const better=(a,b)=>a.kg>b.kg||(a.kg===b.kg&&a.reps>b.reps);
-const topSet=list=>list.reduce((a,b)=>better(b,a)?b:a);
-function celebrate(){}
-(async()=>{
-  try{
-    const db=window.claude&&await claude.use("db"), user=db&&await claude.use("user");
-    const uid=user&&await user.id();
-    if(!uid)return useLocal();
-    col=db.collection("data/users/"+uid);
-    col.onSnapshot(s=>{
-      items=s.docs.map(d=>({...d.data(),id:d.id}));
-      $("status").textContent="Saved to your account.";$("add").disabled=false;render();
-    },()=>{$("status").textContent="Could not load your workouts. Reopen the page to retry."});
-  }catch(e){col=null;useLocal()}
-})();
+
+initStorage();
+
 $("f").onsubmit=async e=>{
   e.preventDefault();
   const ex=$("pick").value===OTHER?$("ex").value.trim():$("pick").value;if(!ex)return;
   if(ex===ALL){$("status").textContent="Choose an exercise first.";return}
   if(!pending.length){$("status").textContent="Add at least one set first.";return}
-  const id="w"+Date.now(),w={ex,group:$("group").value,list:[...pending],t:Date.now()};
+  const id="w"+Date.now(),w={id,ex,group:$("group").value,list:[...pending],t:Date.now()};
   const past=items.filter(x=>x.ex.toLowerCase()===ex.toLowerCase()).flatMap(x=>x.list||[x]);
   const top=topSet(w.list),isPR=past.length>0&&better(top,topSet(past));
-  $("add").disabled=true;
-  try{
-    if(col)await col.doc(id).set(w);
-    if(!items.some(x=>x.id===id))items.push({...w,id});
-    saveLocal();render();pending=[];showSets();
-    if(isPR)celebrate(ex,top);
-  }catch(err){$("status").textContent="Could not save. Try again."}
-  $("add").disabled=false;
+  items.push(w);
+  await persistData();render();pending=[];showSets();
+  if(isPR)toast(`🏆 New PR on ${ex}!`);
 };
 </script>
 <script>
