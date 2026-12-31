@@ -138,21 +138,21 @@ details{margin:0 0 14px;border:1px solid var(--line);border-radius:10px;padding:
   </div>
 </header>
 
-<nav><a href="#home" id="nav-home">Home</a><a href="#ranks" id="nav-ranks">PRs</a><a href="#strength" id="nav-strength">Progress</a></nav>
+<nav><a href="#home" id="nav-home">Home</a><a href="#strength" id="nav-strength">Progress</a><a href="#ranks" id="nav-ranks">PRs</a></nav>
 
 <div id="home">
 <form class="box" id="f">
 <label>Muscle group<select id="group"></select></label>
 <label>Exercise<select id="pick"></select></label>
-<details id="cbox"><summary>Add or edit custom workouts</summary>
+<details id="cbox"><summary>Add, edit or remove workouts</summary>
 <label>Workout name<input id="cname" maxlength="60"></label>
-<label>Muscle group (required)<select id="cgroup"></select></label>
 <button type="button" class="pill-btn primary" id="csave">Save workout</button> <button type="button" class="pill-btn" id="ccancel" hidden>Cancel</button>
 <ul id="clist"></ul></details>
 <div class="row">
 <label>Reps<input id="reps" type="number" min="1" step="1" value="12"></label>
 <label>Weight (kg)<input id="kg" type="number" min="0" step="any"></label>
 </div>
+<label>Workout date<input type="date" id="date"></label>
 <button type="button" id="more">Add set</button><button type="button" id="less">Remove last set</button>
 <ul id="setlist"></ul>
 <button class="add" id="add" disabled>Save exercise</button>
@@ -385,7 +385,7 @@ $("import-file").onchange = async e => {
     const text = await file.text();
     try {
       const extra = JSON.parse(text).custom || [];
-      extra.forEach(c => { if (c && LIST[c.group] && typeof c.name === "string" && !Object.values(LIST).flat().includes(c.name)) customs.push({name:c.name, group:c.group}); });
+      extra.forEach(c => { if (c && LIST[c.group] && typeof c.name === "string" && (c.hidden || !Object.values(LIST).flat().includes(c.name))) customs.push({name:c.name, group:c.group, hidden:!!c.hidden}); });
       await saveCustom(); applyCustom(); exercises();
     } catch (e) {}
     const imported = parseImportedLogs(text);
@@ -597,9 +597,7 @@ function render(){
   const name=$("pick").value.toLowerCase();
   let shown=items.filter(w=>w.ex.toLowerCase()===name);
   if($("pick").value===ALL){
-    const latest=new Map();
-    items.filter(w=>groupOf(w)===$("group").value).sort((a,b)=>a.t-b.t).forEach(w=>latest.set(w.ex.toLowerCase(),w));
-    shown=[...latest.values()];
+    shown=items.filter(w=>groupOf(w)===$("group").value);
   }
   if(!shown.length)return;
   let day="",ul;
@@ -633,23 +631,34 @@ let customs=[], editing=null;
 function fill(sel,list){sel.textContent="";list.forEach(v=>sel.append(el("option",v)))}
 function exercises(){const was=$("pick").value,list=[ALL,...LIST[$("group").value]];fill($("pick"),list);if(list.includes(was))$("pick").value=was;render()}
 fill($("group"),Object.keys(LIST));
-fill($("cgroup"),["Choose muscle group",...Object.keys(LIST)]);$("cgroup").options[0].value="";
 exercises();
-$("group").onchange=exercises;$("pick").onchange=render;
+$("group").onchange=()=>{resetCustom();applyCustom();exercises()};$("pick").onchange=render;
 
 function applyCustom(){
-  Object.keys(LIST).forEach(g=>LIST[g]=[...BASE[g],...customs.filter(c=>c.group===g).map(c=>c.name)]);
-  const box=$("clist");box.textContent="";
-  customs.forEach(c=>{
-    const li=el("li"),acts=el("div"),ed=el("button","Edit"),rm=el("button","Delete");
-    acts.className="acts";ed.type=rm.type="button";ed.className=rm.className="del";
-    ed.onclick=()=>{editing=c;$("cname").value=c.name;$("cgroup").value=c.group;$("ccancel").hidden=false;$("cname").focus()};
-    rm.onclick=async()=>{
-      if(rm.textContent==="Delete"){rm.textContent="Tap to confirm";return}
-      customs=customs.filter(x=>x!==c);resetCustom();await saveCustom();applyCustom();exercises();toast("Removed from list. Logged history is kept.");
-    };
-    acts.append(ed,rm);li.append(el("span",`${c.name} (${c.group})`),acts);box.append(li);
+  // Entries marked hidden switch off a built-in workout.
+  Object.keys(LIST).forEach(g=>{
+    const off=new Set(customs.filter(c=>c.hidden&&c.group===g).map(c=>c.name));
+    LIST[g]=[...new Set([...BASE[g].filter(n=>!off.has(n)),...customs.filter(c=>!c.hidden&&c.group===g).map(c=>c.name)])];
   });
+  const box=$("clist"),group=$("group").value;box.textContent="";
+  LIST[group].forEach(name=>{
+    const own=customs.find(c=>!c.hidden&&c.group===group&&c.name===name);
+    const li=el("li"),acts=el("div"),ed=el("button","Edit"),rm=el("button","Remove");
+    acts.className="acts";ed.type=rm.type="button";ed.className=rm.className="del";
+    ed.onclick=()=>{editing=own||{name,group,base:true};$("cname").value=name;$("ccancel").hidden=false;$("cname").focus()};
+    rm.onclick=async()=>{
+      if(rm.textContent==="Remove"){rm.textContent="Tap to confirm";return}
+      customs=customs.filter(c=>c!==own);
+      if(BASE[group].includes(name))customs.push({name,group,hidden:true});
+      resetCustom();await saveCustom();applyCustom();exercises();toast("Removed from list. Logged history is kept.");
+    };
+    acts.append(ed,rm);li.append(el("span",name),acts);box.append(li);
+  });
+  if(customs.some(c=>c.hidden)){
+    const b=el("button","Restore built-in workouts");b.type="button";b.className="del";
+    b.onclick=async()=>{customs=customs.filter(c=>!c.hidden);await saveCustom();applyCustom();exercises()};
+    box.append(b);
+  }
 }
 async function saveCustom(){
   try{localStorage.setItem("customWorkouts",JSON.stringify(customs))}catch(e){}
@@ -662,19 +671,19 @@ async function loadCustom(){
   customs=Array.isArray(v)?v:[];
   applyCustom();exercises();
 }
-function resetCustom(){editing=null;$("cname").value="";$("cgroup").value="";$("ccancel").hidden=true}
+function resetCustom(){editing=null;$("cname").value="";$("ccancel").hidden=true}
 $("ccancel").onclick=resetCustom;
 $("cname").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("csave").click()}};
 $("csave").onclick=async()=>{
-  const name=$("cname").value.trim(),group=$("cgroup").value,low=name.toLowerCase();
+  const name=$("cname").value.trim(),group=$("group").value,low=name.toLowerCase();
   if(!name)return toast("Enter a workout name.");
-  if(!group)return toast("Select a muscle group.");
   const taken=[ALL,...Object.values(LIST).flat()].some(n=>n.toLowerCase()===low&&n!==editing?.name);
   if(taken)return toast("That workout already exists.");
   if(editing){
     const old=editing.name.toLowerCase();
     items.forEach(w=>{if(w.ex.toLowerCase()===old){w.ex=name;w.group=group}});
-    Object.assign(editing,{name,group});
+    if(editing.base)customs.push({name:editing.name,group:editing.group,hidden:true},{name,group});
+    else Object.assign(editing,{name,group});
   }else customs.push({name,group});
   resetCustom();await saveCustom();applyCustom();
   $("group").value=group;exercises();$("pick").value=name;
@@ -719,6 +728,8 @@ function celebrate(ex,s){
 }
 
 let pending=[];
+function dayValue(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+$("date").value=$("date").max=dayValue(new Date());
 function showSets(){$("setlist").textContent="";pending.forEach((s,i)=>$("setlist").append(el("li",`Set ${i+1}: ${s.reps} reps at ${s.kg} kg`)))}
 $("more").onclick=()=>{
   const r=$("reps"),k=$("kg");
@@ -735,7 +746,11 @@ $("f").onsubmit=async e=>{
   const ex=$("pick").value;if(!ex)return;
   if(ex===ALL){$("status").textContent="Choose an exercise first.";return}
   if(!pending.length){$("status").textContent="Add at least one set first.";return}
-  const id="w"+Date.now(),w={id,ex,group:$("group").value,list:[...pending],t:Date.now()};
+  const today=dayValue(new Date()),day=$("date").value||today;
+  if(day>today){toast("The workout date can't be in the future.");return}
+  // A past day is stored at midday plus a few milliseconds, which keeps the entry order.
+  const t=day===today?Date.now():new Date(day+"T12:00").getTime()+Date.now()%60000;
+  const id="w"+Date.now(),w={id,ex,group:$("group").value,list:[...pending],t};
   const past=items.filter(x=>x.ex.toLowerCase()===ex.toLowerCase()).flatMap(x=>x.list||[x]);
   const top=topSet(w.list),isPR=past.length>0&&better(top,topSet(past));
   items.push(w);
