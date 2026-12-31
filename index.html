@@ -735,7 +735,7 @@ $("more").onclick=()=>{
   const r=$("reps"),k=$("kg");
   if(!r.value)r.required=true;
   if(!r.reportValidity()||!k.reportValidity())return;
-  r.required=false;pending.push({reps:+r.value,kg:+k.value||0});r.value="";k.value="";showSets();
+  r.required=false;pending.push({reps:+r.value,kg:+k.value||0});r.value="";showSets();
 };
 $("less").onclick=()=>{pending.pop();showSets()};
 
